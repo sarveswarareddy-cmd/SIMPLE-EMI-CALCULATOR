@@ -1,0 +1,108 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class EMIBudgetCalculator extends JFrame {
+
+    
+    JTextField incomeField, expenseField, loanField, rateField, tenureField;
+    JTextArea resultArea;
+    JButton calculateBtn;
+
+    public EMIBudgetCalculator() {
+
+        setTitle("EMI + Expense Budget Calculator");
+        setSize(450, 500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        
+        JPanel panel = new JPanel();
+        panel.setLayout(new GridLayout(10, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        panel.add(new JLabel("Monthly Income: "));
+        incomeField = new JTextField();
+        panel.add(incomeField);
+
+        panel.add(new JLabel("Monthly Expenses: "));
+        expenseField = new JTextField();
+        panel.add(expenseField);
+
+        panel.add(new JLabel("Loan Amount: "));
+        loanField = new JTextField();
+        panel.add(loanField);
+
+        panel.add(new JLabel("Annual Interest Rate (%): "));
+        rateField = new JTextField();
+        panel.add(rateField);
+
+        panel.add(new JLabel("Tenure (Months): "));
+        tenureField = new JTextField();
+        panel.add(tenureField);
+
+        calculateBtn = new JButton("Calculate EMI & Budget");
+        panel.add(calculateBtn);
+
+        add(panel, BorderLayout.NORTH);
+
+        resultArea = new JTextArea();
+        resultArea.setEditable(false);
+        resultArea.setFont(new Font("Arial", Font.PLAIN, 14));
+        add(new JScrollPane(resultArea), BorderLayout.CENTER);
+
+        calculateBtn.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                calculateEMIAndBudget();
+            }
+        });
+    }
+
+    private double calculateEMI(double P, double annualRate, int months) {
+        double R = annualRate / (12 * 100);
+        return (P * R * Math.pow(1 + R, months)) /
+               (Math.pow(1 + R, months) - 1);
+    }
+
+    
+    private void calculateEMIAndBudget() {
+        try {
+            double income = Double.parseDouble(incomeField.getText());
+            double expenses = Double.parseDouble(expenseField.getText());
+            double loan = Double.parseDouble(loanField.getText());
+            double rate = Double.parseDouble(rateField.getText());
+            int months = Integer.parseInt(tenureField.getText());
+
+            double emi = calculateEMI(loan, rate, months);
+            double savings = income - (expenses + emi);
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("📌 EMI Calculation Results:\n\n");
+            sb.append(String.format("Monthly EMI: ₹%.2f%n", emi));
+            sb.append(String.format("Income Left After Expenses + EMI: ₹%.2f%n%n", savings));
+
+            if (savings < 3000) {
+                sb.append("⚠ WARNING: EMI is too high for your budget!\n");
+                sb.append("💡 Suggestion: Increase tenure or reduce loan amount.\n");
+            } else if (savings < 8000) {
+                sb.append("⚠ CAUTION: You can manage this EMI but savings are low.\n");
+            } else {
+                sb.append("✅ SAFE: Your EMI fits comfortably in your monthly budget.\n");
+            }
+
+            resultArea.setText(sb.toString());
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, 
+                    "Please enter valid numbers in all fields.", 
+                    "Input Error", 
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new EMIBudgetCalculator().setVisible(true);
+        });
+    }
+}
