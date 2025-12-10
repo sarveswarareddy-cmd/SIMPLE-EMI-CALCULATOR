@@ -1,0 +1,180 @@
+import java.io.*;
+import java.util.*;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+
+class Loan {
+    private double principal;
+    private double annualRate;
+    private int tenureMonths;
+
+    public Loan(double principal, double annualRate, int tenureMonths) {
+        this.principal = principal;
+        this.annualRate = annualRate;
+        this.tenureMonths = tenureMonths;
+    }
+
+    public double calculateEMI() {
+        double monthlyRate = annualRate / (12 * 100);
+        return (principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths)) /
+               (Math.pow(1 + monthlyRate, tenureMonths) - 1);
+    }
+
+    public double totalAmountPayable() {
+        return calculateEMI() * tenureMonths;
+    }
+
+    public double totalInterestPayable() {
+        return totalAmountPayable() - principal;
+    }
+
+    @Override
+    public String toString() {
+        return "Principal: " + principal +
+               ", Annual Rate: " + annualRate +
+               "%, Tenure: " + tenureMonths +
+               " months, EMI: " + String.format("%.2f", calculateEMI()) +
+               ", Total Interest: " + String.format("%.2f", totalInterestPayable());
+    }
+}
+class LoanHistoryManager {
+    private HashMap<Integer, Loan> loanRecords = new HashMap<>();
+    private static final String FILE_NAME = "loan_history.txt";
+    private int recordID = 1;
+
+    public int addLoan(Loan loan) {
+        loanRecords.put(recordID, loan);
+        return recordID++;
+    }
+
+    public String displayRecords() {
+        if (loanRecords.isEmpty()) {
+            return "No Records Found.";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Integer id : loanRecords.keySet()) {
+            sb.append("Record ID: ").append(id).append(" -> ").append(loanRecords.get(id)).append("\n");
+        }
+        return sb.toString();
+    }
+
+    public void saveToFile() throws IOException {
+        BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME));
+        for (Integer id : loanRecords.keySet()) {
+            bw.write("Record ID: " + id + " -> " + loanRecords.get(id));
+            bw.newLine();
+        }
+        bw.close();
+    }
+
+    public String loadFromFile() {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line).append("\n");
+        } catch (IOException e) {
+            return "No previous history found.";
+        }
+        return sb.toString();
+    }
+}
+
+public class LoanEMI extends JFrame {
+    private JTextField txtPrincipal, txtRate, txtTenure;
+    private JTextArea txtResult;
+    private LoanHistoryManager history = new LoanHistoryManager();
+
+    public LoanEMI() {
+        setTitle("EMI Loan Calculator");
+        setSize(600, 500);
+        setLayout(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setResizable(false);
+
+        getContentPane().setBackground(new Color(240, 248, 255));
+
+        JLabel lblTitle = new JLabel("LOAN EMI CALCULATOR WITH HISTORY", JLabel.CENTER);
+        lblTitle.setBounds(50, 10, 500, 40);
+        lblTitle.setFont(new Font("Arial", Font.BOLD, 18));
+        lblTitle.setForeground(Color.BLUE);
+        add(lblTitle);
+
+        addLabel("Principal Amount:", 50, 70);
+        txtPrincipal = createTextBox(200, 70);
+
+        addLabel("Annual Rate (%):", 50, 110);
+        txtRate = createTextBox(200, 110);
+
+        addLabel("Tenure (months):", 50, 150);
+        txtTenure = createTextBox(200, 150);
+
+        createButton("Calculate EMI", 50, 200, e -> calculateLoan());
+        createButton("Save History", 200, 200, e -> saveHistory());
+        createButton("Show History", 350, 200, e -> showHistory());
+        createButton("Load From File", 450, 200, e -> loadHistory());
+
+        txtResult = new JTextArea();
+        txtResult.setBounds(50, 250, 500, 200);
+        txtResult.setBorder(BorderFactory.createLineBorder(Color.BLACK));
+        txtResult.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        add(txtResult);
+    }
+
+    private void calculateLoan() {
+        try {
+            double p = Double.parseDouble(txtPrincipal.getText());
+            double r = Double.parseDouble(txtRate.getText());
+            int t = Integer.parseInt(txtTenure.getText());
+
+            Loan loan = new Loan(p, r, t);
+            int id = history.addLoan(loan);
+            txtResult.setText("Record Added (ID: " + id + ")\n" + loan.toString());
+
+        } catch (Exception e) {
+            txtResult.setText("Invalid input! Please enter correct values.");
+        }
+    }
+
+    private void saveHistory() {
+        try {
+            history.saveToFile();
+            txtResult.setText("History saved successfully!");
+        } catch (IOException e) {
+            txtResult.setText("Error saving file!");
+        }
+    }
+
+    private void showHistory() {
+        txtResult.setText(history.displayRecords());
+    }
+
+    private void loadHistory() {
+        txtResult.setText(history.loadFromFile());
+    }
+
+    private void addLabel(String text, int x, int y) {
+        JLabel lbl = new JLabel(text);
+        lbl.setBounds(x, y, 150, 25);
+        add(lbl);
+    }
+
+    private JTextField createTextBox(int x, int y) {
+        JTextField txt = new JTextField();
+        txt.setBounds(x, y, 120, 25);
+        add(txt);
+        return txt;
+    }
+
+    private void createButton(String text, int x, int y, ActionListener al) {
+        JButton btn = new JButton(text);
+        btn.setBounds(x, y, 120, 30);
+        btn.addActionListener(al);
+        add(btn);
+    }
+
+    public static void main(String[] args) {
+        new LoanEMI().setVisible(true);
+    }
+}
